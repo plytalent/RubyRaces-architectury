@@ -1,0 +1,35 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "All rights reserved"
+
+[[mixins]]
+config = "ruby_races.mixins.json"
+
+[[mods]]
+modId = "ruby_races"
+version = "${version}"
+displayName = "Ruby Races System"
+authors = "Ruby"
+description = "Races with attribute-based traits. Vanilla clients can join; the optional companion uses the RBRY MOTD handshake."
+
+[[dependencies.ruby_races]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.ruby_races]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1]"
+ordering = "NONE"
+side = "BOTH"
+
+# SERVER only, so clients are not required to have Architectury API installed.
+[[dependencies.ruby_races]]
+modId = "architectury"
+type = "required"
+versionRange = "[13.0.8,)"
+ordering = "AFTER"
+side = "SERVER"

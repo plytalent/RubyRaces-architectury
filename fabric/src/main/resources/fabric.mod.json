@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "ruby_races",
+  "version": "${version}",
+  "name": "Ruby Races System",
+  "description": "Races with attribute-based traits. The server remains vanilla-client compatible; the optional companion uses the RBRY MOTD handshake.",
+  "authors": [
+    "Ruby"
+  ],
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "mixins": [
+    "ruby_races.mixins.json"
+  ],
+  "entrypoints": {
+    "main": [
+      "ruby.ruby_races.fabric.RubyRacesFabric"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "architectury": ">=13.0.8"
+  }
+}
