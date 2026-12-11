@@ -190,3 +190,18 @@ Applies to any attacker (armed mobs go by their main-hand item), not just player
 
 47. The plugin's Dragon and LifeForm Oven did not count netherite swords as swords; Celestial did. One shared rule now.
 48. Race hooks only ran for player melee in the plugin, so Dragon fire, arrow multipliers, Celestial wither/dodge never fired.
+
+
+## Dreamland (Artificer pocket dimension)
+
+`ruby_races:dreamland` is a flat void dimension that is always noon. Every Ruby, Grand Alchemical Artificer gets a plot of 3x3 chunks
+in it, built on first entry. Plots are force-loaded, so machines keep ticking while the owner is away (`DREAMLAND_ALWAYS_LOADED`).
+
+- Enter / leave: **sneak + V** (companion ability slot 4; V alone is still the Eternal Amethyst) or `/races dreamland`
+  (`enter`, `leave`, `info`, `send`, `add`, `link`, `unlink`, `remove`).
+- A plot is a free 3x3 chunk build area plus a strip of three dedicated chunks on its north side (build is locked there): **pink = OUTPUT** (west), **yellow = lobby** (middle, where you arrive; right-click the lectern, the route controller, to list your routes), **green = INPUT** (east). Output and input hold up to `DREAMLAND_MAX_CHANNELS` (10, max 20) protected double chests, one per channel id. Every plot starts with `main` for both.
+- `/races dreamland add|link|unlink|remove <input|output> <id>`: `link` binds the container you are looking at to that id (and creates the channel if new), so one plot can run many exchange points. `remove` needs an empty chest.
+- Export: an OUTPUT chest -> the container linked to its id, otherwise your inventory while you are online.
+- Import: the container linked to an INPUT id is drained into that chest; `/races dreamland send [id]` opens a GUI whose contents go to it (default `main`).
+- Speed: at most `DREAMLAND_TRANSFER_ITEMS` (64) items per channel every `DREAMLAND_TRANSFER_TICKS` (20) ticks. The chunk of every linked container is force-loaded (`DREAMLAND_FORCE_LINKED`, default true) so exchange works with nobody nearby; unlinking or removing the channel releases it (a chunk you `/forceload`ed yourself is left alone).
+- Plot data: `<world>/ruby_races_dreamland.json`. Players are confined to their plot and can only build inside it (ops are exempt).

@@ -20,6 +20,7 @@ import ruby.ruby_races.race.RaceInfo;
 import ruby.ruby_races.race.PlayerData;
 import ruby.ruby_races.race.Race;
 import ruby.ruby_races.race.impl.ruby_character.AbandonedGodDaughter;
+import ruby.ruby_races.dreamland.Dreamland;
 import ruby.ruby_races.race.impl.ruby_character.CrystalsArtificer;
 import ruby.ruby_races.race.impl.Fairy;
 import ruby.ruby_races.race.impl.MissPinkElf;
@@ -135,6 +136,28 @@ public final class RacesCommand {
             return 1;
         }));
 
+        var dream = Commands.literal("dreamland")
+                .executes(c -> dreamland(c, "toggle", false, null))
+                .then(Commands.literal("enter").executes(c -> dreamland(c, "enter", false, null)))
+                .then(Commands.literal("leave").executes(c -> dreamland(c, "leave", false, null)))
+                .then(Commands.literal("info").executes(c -> dreamland(c, "info", false, null)))
+                .then(Commands.literal("send")
+                        .executes(c -> dreamland(c, "send", true, "main"))
+                        .then(Commands.argument("id", StringArgumentType.word())
+                                .suggests((c, b) -> dreamlandIds(c, b, true))
+                                .executes(c -> dreamland(c, "send", true, StringArgumentType.getString(c, "id")))));
+        for (String action : new String[] {"add", "link", "unlink", "remove"}) {
+            var act = Commands.literal(action);
+            for (boolean input : new boolean[] {true, false}) {
+                act.then(Commands.literal(input ? "input" : "output")
+                        .then(Commands.argument("id", StringArgumentType.word())
+                                .suggests((c, b) -> action.equals("add") ? b.buildFuture() : dreamlandIds(c, b, input))
+                                .executes(c -> dreamland(c, action, input, StringArgumentType.getString(c, "id")))));
+            }
+            dream.then(act);
+        }
+        root.then(dream);
+
         root.then(Commands.literal("storage").executes(c -> {
             ServerPlayer p = c.getSource().getPlayer();
             if (p == null) return fail(c, "Players only.");
@@ -207,6 +230,54 @@ public final class RacesCommand {
             return 0;
         }
         return say(c, "Switched to " + race.name);
+    }
+
+    private static java.util.concurrent.CompletableFuture<com.mojang.brigadier.suggestion.Suggestions> dreamlandIds(
+            CommandContext<CommandSourceStack> c, com.mojang.brigadier.suggestion.SuggestionsBuilder b, boolean input) {
+        ServerPlayer p = c.getSource().getPlayer();
+        return SharedSuggestionProvider.suggest(p == null ? java.util.List.<String>of() : Dreamland.ids(p, input), b);
+    }
+
+    /**
+     * /races dreamland [enter|leave|info|send [id]|add|link|unlink|remove <input|output> <id>].
+     * Artificer only, except that anyone inside can always leave.
+     */
+    private static int dreamland(CommandContext<CommandSourceStack> c, String action, boolean input, String id) {
+        ServerPlayer p = c.getSource().getPlayer();
+        if (p == null) return fail(c, "Players only.");
+        PlayerData d = RaceManager.data(p);
+        boolean artificer = d != null && d.race instanceof CrystalsArtificer;
+        boolean leaving = action.equals("leave") || (action.equals("toggle") && Dreamland.isInside(p));
+        if (!artificer && !leaving) return fail(c, "Only Ruby, Grand Alchemical Artificer can enter the Dreamland.");
+        String side = input ? "input" : "output";
+        switch (action) {
+            case "toggle" -> { return Dreamland.toggle(p) ? 1 : 0; }
+            case "enter" -> { return Dreamland.enter(p) ? 1 : 0; }
+            case "leave" -> { return Dreamland.leave(p) ? 1 : 0; }
+            case "send" -> { return Dreamland.openSend(p, id) ? 1 : 0; }
+            case "info" -> { return say(c, Dreamland.describe(p)); }
+            case "add" -> {
+                String err = Dreamland.add(p, input, id);
+                return err != null ? fail(c, err) : say(c, "Made the " + side + " channel '" + id + "' (a chest in the " + (input ? "green input" : "pink output") + " chunk).");
+            }
+            case "unlink" -> {
+                String err = Dreamland.unlink(p, input, id);
+                return err != null ? fail(c, err) : say(c, "Unlinked the " + side + " channel '" + id + "'.");
+            }
+            case "remove" -> {
+                String err = Dreamland.remove(p, input, id);
+                return err != null ? fail(c, err) : say(c, "Removed the " + side + " channel '" + id + "'.");
+            }
+            default -> { // link
+                net.minecraft.world.phys.HitResult hit = p.pick(6.0, 1.0f, false);
+                if (!(hit instanceof net.minecraft.world.phys.BlockHitResult bhr) || hit.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK)
+                    return fail(c, "Look at a chest or other container within 6 blocks.");
+                String err = Dreamland.link(p, bhr.getBlockPos(), input, id);
+                if (err != null) return fail(c, err);
+                return say(c, "Linked the " + side + " channel '" + id + "' to the container at " + bhr.getBlockPos().toShortString()
+                        + (input ? " (it is drained into the Dreamland chest)." : " (it receives the Dreamland chest's items)."));
+            }
+        }
     }
 
     private static int castSpell(CommandContext<CommandSourceStack> c, String id) {

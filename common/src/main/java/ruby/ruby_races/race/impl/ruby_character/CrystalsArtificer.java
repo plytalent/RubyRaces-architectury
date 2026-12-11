@@ -1,6 +1,7 @@
 package ruby.ruby_races.race.impl.ruby_character;
 
 import net.minecraft.server.level.ServerPlayer;
+import ruby.ruby_races.dreamland.Dreamland;
 import ruby.ruby_races.race.PlayerData;
 import ruby.ruby_races.race.RaceStats;
 import ruby.ruby_races.race.impl.LifestealRace;
@@ -33,10 +34,13 @@ public final class CrystalsArtificer extends LifestealRace {
     public StationSupport stations() { return stations; }
     public EternalAmethyst amethyst() { return amethyst; }
 
-    /** Companion keys: 1 = Alchemy, 2 = Cookery, 3 = Armory (the same GUIs as /races station), 4 = Eternal Amethyst. */
+    /** Companion keys: 1 = Alchemy, 2 = Cookery, 3 = Armory (the same GUIs as /races station), 4 = Eternal Amethyst (sneak + 4 = Dreamland). */
     @Override
     public boolean onAbility(ServerPlayer p, PlayerData d, int slot) {
-        if (slot == 4) { amethyst.toggle(p, d); return true; }
+        if (slot == 4) { // V: the Eternal Amethyst; sneak + V: Dreamland
+            if (p.isShiftKeyDown()) Dreamland.toggle(p); else amethyst.toggle(p, d);
+            return true;
+        }
         String type = switch (slot) { case 1 -> "alchemy"; case 2 -> "cookery"; case 3 -> "armory"; default -> null; };
         if (type == null || !stations.has(type)) return false;
         stations.open(p, d, type);
@@ -47,6 +51,11 @@ public final class CrystalsArtificer extends LifestealRace {
     @Override public void onRespawn(ServerPlayer p, PlayerData d) { StationSupport.removeLegacyKeys(p); amethyst.onRespawn(p, d); }
     @Override public void onTickStart(ServerPlayer p, PlayerData d) { stations.syncHotbar(p, d); }
     @Override public void onTickEnd(ServerPlayer p, PlayerData d) { amethyst.tick(p, d); }
-    @Override public void onLeave(ServerPlayer p, PlayerData d) { stations.removeEverything(p); amethyst.onLeave(p, d); }
+    @Override
+    public void onLeave(ServerPlayer p, PlayerData d) {
+        stations.removeEverything(p);
+        amethyst.onLeave(p, d);
+        if (Dreamland.isInside(p)) Dreamland.leaveNow(p); // switching race inside the Dreamland sends you home
+    }
     @Override public void onQuit(ServerPlayer p, PlayerData d) { amethyst.onQuit(p, d); }
 }

@@ -95,13 +95,27 @@ public final class RaceConfig {
     public static int dimTravelCastSeconds = 3;
     public static double dimTravelRatioMin = 5.0;
     public static double dimTravelRatioMax = 30.0;
-    /** Dimension the portal leads to (shipped as a datapack dimension inside this mod: an eternal-night amplified world). */
+    /** Dimension the portal leads to (shipped as a datapack dimension inside this mod: a flat world that is always noon). */
     public static String dimTravelDimension = "ruby_races:dimensional_world";
     /** Only used when that dimension does not exist: destination = position / ratio + offset, in the same Overworld. */
     public static int dimTravelOffset = 100000;
     public static int dimTravelPortalSeconds = 30;
     /** false: the portal only takes you in (arrival has no portal). true: the arrival also gets a portal back. */
     public static boolean dimTravelTwoWay = false;
+
+    /** Dreamland (Artificer pocket dimension, see dreamland/Dreamland). */
+    public static boolean dreamlandEnabled = true;
+    public static String dreamlandDimension = "ruby_races:dreamland";
+    /** true: plots stay loaded and ticking with nobody inside. false: only while their owner is online. */
+    public static boolean dreamlandAlwaysLoaded = true;
+    /** Export/import runs every this many ticks and moves at most dreamlandTransferItems items per direction. */
+    public static int dreamlandTransferTicks = 20;
+    public static int dreamlandTransferItems = 64;
+    public static int dreamlandCooldownSeconds = 3;
+    /** Most input channels and most output channels per plot (a corner chunk fits 20). */
+    public static int dreamlandMaxChannels = 10;
+    /** Force-load the chunk of every linked overworld container so exchange works with nobody nearby. */
+    public static boolean dreamlandForceLinked = true;
 
     private static final class Data {
         double FALL_COEFFICIENT = fallCoefficient;
@@ -144,6 +158,14 @@ public final class RaceConfig {
         int DIM_TRAVEL_OFFSET = dimTravelOffset;
         int DIM_TRAVEL_PORTAL_SECONDS = dimTravelPortalSeconds;
         boolean DIM_TRAVEL_TWO_WAY = dimTravelTwoWay;
+        boolean DREAMLAND_ENABLED = dreamlandEnabled;
+        String DREAMLAND_DIMENSION = dreamlandDimension;
+        boolean DREAMLAND_ALWAYS_LOADED = dreamlandAlwaysLoaded;
+        int DREAMLAND_TRANSFER_TICKS = dreamlandTransferTicks;
+        int DREAMLAND_TRANSFER_ITEMS = dreamlandTransferItems;
+        int DREAMLAND_COOLDOWN_SECONDS = dreamlandCooldownSeconds;
+        int DREAMLAND_MAX_CHANNELS = dreamlandMaxChannels;
+        boolean DREAMLAND_FORCE_LINKED = dreamlandForceLinked;
     }
 
     private static Path path() { return Platform.getConfigFolder().resolve("ruby_races.json"); }
@@ -195,6 +217,14 @@ public final class RaceConfig {
             dimTravelOffset = Math.max(0, d.DIM_TRAVEL_OFFSET);
             dimTravelPortalSeconds = Math.max(2, d.DIM_TRAVEL_PORTAL_SECONDS);
             dimTravelTwoWay = d.DIM_TRAVEL_TWO_WAY;
+            dreamlandEnabled = d.DREAMLAND_ENABLED;
+            dreamlandDimension = d.DREAMLAND_DIMENSION == null || d.DREAMLAND_DIMENSION.isBlank() ? dreamlandDimension : d.DREAMLAND_DIMENSION;
+            dreamlandAlwaysLoaded = d.DREAMLAND_ALWAYS_LOADED;
+            dreamlandTransferTicks = Math.max(1, d.DREAMLAND_TRANSFER_TICKS);
+            dreamlandTransferItems = Math.max(1, d.DREAMLAND_TRANSFER_ITEMS);
+            dreamlandCooldownSeconds = Math.max(0, d.DREAMLAND_COOLDOWN_SECONDS);
+            dreamlandMaxChannels = Math.max(1, Math.min(20, d.DREAMLAND_MAX_CHANNELS));
+            dreamlandForceLinked = d.DREAMLAND_FORCE_LINKED;
         } catch (Exception e) {
             RubyRaces.LOG.warn("Could not read {}, using defaults: {}", p, e.toString());
         }
@@ -248,6 +278,14 @@ public final class RaceConfig {
         d.DIM_TRAVEL_OFFSET = dimTravelOffset;
         d.DIM_TRAVEL_PORTAL_SECONDS = dimTravelPortalSeconds;
         d.DIM_TRAVEL_TWO_WAY = dimTravelTwoWay;
+        d.DREAMLAND_ENABLED = dreamlandEnabled;
+        d.DREAMLAND_DIMENSION = dreamlandDimension;
+        d.DREAMLAND_ALWAYS_LOADED = dreamlandAlwaysLoaded;
+        d.DREAMLAND_TRANSFER_TICKS = dreamlandTransferTicks;
+        d.DREAMLAND_TRANSFER_ITEMS = dreamlandTransferItems;
+        d.DREAMLAND_COOLDOWN_SECONDS = dreamlandCooldownSeconds;
+        d.DREAMLAND_MAX_CHANNELS = dreamlandMaxChannels;
+        d.DREAMLAND_FORCE_LINKED = dreamlandForceLinked;
         try {
             Files.createDirectories(path().getParent());
             try (Writer w = Files.newBufferedWriter(path())) { GSON.toJson(d, w); }
