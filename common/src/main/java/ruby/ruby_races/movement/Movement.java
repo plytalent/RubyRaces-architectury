@@ -54,11 +54,22 @@ public final class Movement {
         d.wasOnGround = onGround;
     }
 
+    private static float readXxa(ServerPlayer p) {
+        return (p instanceof PlayerInputAccessor acc) ? acc.ruby_races$getXxa() : 0.0F;
+    }
+
+    private static float readZza(ServerPlayer p) {
+        return (p instanceof PlayerInputAccessor acc) ? acc.ruby_races$getZza() : 0.0F;
+    }
+
+    private static boolean readJumping(ServerPlayer p) {
+        return (p instanceof PlayerInputAccessor acc) && acc.ruby_races$isJumping();
+    }
+
     private static void debugVanillaInput(ServerPlayer p, PlayerData d) {
-        PlayerInputAccessor raw = (PlayerInputAccessor) (Object) p;
-        float xxa = raw.ruby_races$getXxa();
-        float zza = raw.ruby_races$getZza();
-        boolean jumping = raw.ruby_races$isJumping();
+        float xxa = readXxa(p);
+        float zza = readZza(p);
+        boolean jumping = readJumping(p);
         boolean shift = p.isShiftKeyDown();
         boolean sprint = p.isSprinting();
 
@@ -97,16 +108,16 @@ public final class Movement {
     public static PlayerInput currentInput(ServerPlayer p, PlayerData d) {
         if (d.input != null) return d.input;
 
-        PlayerInputAccessor raw = (PlayerInputAccessor) (Object) p;
-        float xxa = raw.ruby_races$getXxa();
-        float zza = raw.ruby_races$getZza();
+        float xxa = readXxa(p);
+        float zza = readZza(p);
+        boolean jumping = readJumping(p);
 
         return new PlayerInput(
                 zza > 0,
                 zza < 0,
                 xxa > 0,
                 xxa < 0,
-                raw.ruby_races$isJumping(),
+                jumping,
                 p.isShiftKeyDown(),
                 p.isSprinting()
         );
@@ -115,10 +126,9 @@ public final class Movement {
     /** True when the companion has input or Minecraft's stored 1.21.1 input state is non-empty. */
     public static boolean hasKeyInput(ServerPlayer p, PlayerData d) {
         if (d.input != null || d.vanillaInputSeen) return true;
-        PlayerInputAccessor raw = (PlayerInputAccessor) (Object) p;
-        return raw.ruby_races$getXxa() != 0.0F
-                || raw.ruby_races$getZza() != 0.0F
-                || raw.ruby_races$isJumping();
+        return readXxa(p) != 0.0F
+                || readZza(p) != 0.0F
+                || readJumping(p);
     }
 
     /** Raw Minecraft 1.21.1 input values, useful for debugging and custom race movement. */
@@ -126,9 +136,9 @@ public final class Movement {
         PlayerInputAccessor raw = (PlayerInputAccessor) (Object) p;
         return String.format(
                 "xxa=%.3f zza=%.3f jumping=%s shift=%s sprint=%s companion=%s packetSeen=%s",
-                raw.ruby_races$getXxa(),
-                raw.ruby_races$getZza(),
-                raw.ruby_races$isJumping(),
+                readXxa(p),
+                readZza(p),
+                readJumping(p),
                 p.isShiftKeyDown(),
                 p.isSprinting(),
                 d.input != null,

@@ -3,6 +3,16 @@
   "minVersion": "0.8",
   "package": "ruby.ruby_races.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["LivingEntityMixin", "MobAccessor", "PlayerInputAccessor", "ConnectionMixin"],
-  "injectors": { "defaultRequire": 1 }
+  "mixins": [
+    "ConnectionMixin",
+    "LivingEntityMixin",
+    "MobAccessor",
+    "PlayerInputAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "client": [
+    "GuiMixin"
+  ]
 }
