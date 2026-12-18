@@ -1,7 +1,12 @@
 package ruby.ruby_races.race.impl;
 
+import dev.architectury.networking.NetworkManager;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
@@ -14,7 +19,9 @@ import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import ruby.ruby_races.RubyRaces;
 import ruby.ruby_races.compat.Compat;
+import ruby.ruby_races.payload.CelestialSyncPayload;
 import ruby.ruby_races.race.PlayerData;
 import ruby.ruby_races.race.Race;
 import ruby.ruby_races.race.RaceStats;
@@ -26,15 +33,68 @@ import ruby.ruby_races.race.RaceStats;
  * Not ported: on_potion_effect (healing-effect blocker), which the plugin never dispatched.
  */
 public final class Celestial extends Race {
-    private static final long DODGE_COOLDOWN_TICKS = 15 * 20;
-    private static final double WITHER_MULTIPLIER = 2.5;
-    private static final String LAST_DODGE = "celestial.lastDodgeTick";
+    public static final long DODGE_COOLDOWN_TICKS = 15 * 20;
+    public static final double WITHER_MULTIPLIER = 2.5;
+    public static final String LAST_DODGE = "celestial.lastDodgeTick";
+    private static final String SYNCED = "celestial.synced";
+
+    public static boolean isCelestial = false;
+    private static long clientDodgeStartTick = -1L;
+
+    public static final ResourceLocation CELESTIAL_OVERLAY_SPRITES = ResourceLocation.fromNamespaceAndPath(RubyRaces.MOD_ID, "hud/overlay");
+    public static final ResourceLocation CELESTIAL_ICON_SPRITES = ResourceLocation.fromNamespaceAndPath(RubyRaces.MOD_ID, "hud/celestial");
 
     public Celestial(String id, String name, RaceStats stats) { super(id, name, stats); }
 
     @Override
-    public void onRespawn(ServerPlayer p, PlayerData d) {
+    public void onTickStart(ServerPlayer p, PlayerData d)
+    {
+        if (!Boolean.TRUE.equals(d.extra.get(SYNCED)))
+        {
+            Long last = (Long) d.extra.get(LAST_DODGE);
+            long startTick = (last != null) ? last : -1L;
+
+            isCelestial = true;
+            clientDodgeStartTick = startTick;
+            try
+            {
+                NetworkManager.sendToPlayer(p, new CelestialSyncPayload(true, startTick));
+                d.extra.put(SYNCED, true);
+            }
+            catch (Exception e)
+            {
+                e.printStackTrace();
+            }
+        }
+    }
+
+    @Override
+    public void onLeave(ServerPlayer p, PlayerData d)
+    {
         d.extra.remove(LAST_DODGE);
+        d.extra.remove(SYNCED);
+        isCelestial = false;
+        clientDodgeStartTick = -1L;
+        try
+        {
+            NetworkManager.sendToPlayer(p, new CelestialSyncPayload(false, -1L));
+        }
+        catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    @Override
+    public void onRespawn(ServerPlayer p, PlayerData d)
+    {
+        d.extra.remove(LAST_DODGE);
+        clientDodgeStartTick = -1L;
+        try
+        {
+            NetworkManager.sendToPlayer(p, new CelestialSyncPayload(true, -1L));
+        }
+        catch (Exception ignored)
+        {}
     }
 
     /** The plugin ran this on PlayerMoveEvent; every tick is the closest server-side equivalent. */
@@ -51,6 +111,37 @@ public final class Celestial extends Race {
         }
     }
 
+
+    public static void renderCooldownIndicator(GuiGraphics guiGraphics, Minecraft minecraft, DeltaTracker deltaTracker) {
+        if (!isCelestial || minecraft.player == null || minecraft.level == null)
+        {
+            return;
+        }
+
+        int x = guiGraphics.guiWidth() / 2;
+        int y = guiGraphics.guiHeight() - 46;
+        var textureSize = 18;
+
+        float filledRatio = 1.0F;
+        if (clientDodgeStartTick >= 0)
+        {
+            float elapsed = (minecraft.level.getGameTime() - clientDodgeStartTick)
+                    + deltaTracker.getGameTimeDeltaPartialTick(true);
+            filledRatio = Math.clamp(elapsed / (float) DODGE_COOLDOWN_TICKS, 0.0F, 1.0F);
+        }
+        int v = (int) (textureSize * filledRatio);
+
+        if (v > 0)
+        {
+            guiGraphics.blitSprite(CELESTIAL_ICON_SPRITES, textureSize, textureSize, 0, textureSize - v, x - 120, y + textureSize - v, textureSize, v);
+        }
+        guiGraphics.blitSprite(CELESTIAL_OVERLAY_SPRITES, x - 120, y, textureSize, textureSize);
+    }
+
+    public static void setClientDodgeStartTick(long tick) {
+        clientDodgeStartTick = tick;
+    }
+
     @Override
     public float onDamaged(ServerPlayer victim, PlayerData d, DamageSource src, float amount) {
         ServerLevel level = Compat.level(victim);
@@ -63,13 +154,14 @@ public final class Celestial extends Race {
         return amount;
     }
 
-    private static boolean shouldDodge(Entity shooter, ServerPlayer victim) {
+    public static boolean shouldDodge(Entity shooter, ServerPlayer victim) {
         if (shooter instanceof Player) return shooter.distanceTo(victim) <= 64.0;
         if (shooter instanceof LivingEntity) return shooter.distanceTo(victim) <= 16.0;
         return false;
     }
 
-    private static boolean tryDodge(ServerPlayer p, PlayerData d, ServerLevel level) {
+    public static boolean tryDodge(ServerPlayer p, PlayerData d, ServerLevel level)
+    {
         long now = level.getGameTime();
         Long last = (Long) d.extra.get(LAST_DODGE);
         if (last != null && now - last < DODGE_COOLDOWN_TICKS) return false;
@@ -77,14 +169,25 @@ public final class Celestial extends Race {
         Vec3 dest = findDodgeLocation(p, level);
         if (dest == null) return false;
 
+        d.extra.put(LAST_DODGE, now);
+        clientDodgeStartTick = now;
+
         portalBurst(level, p.position());
         Compat.teleport(p, dest.x, dest.y, dest.z);
         portalBurst(level, dest);
-        d.extra.put(LAST_DODGE, now);
+
+        try
+        {
+            NetworkManager.sendToPlayer(p, new CelestialSyncPayload(true, now));
+        }
+        catch (Exception e)
+        {
+            e.printStackTrace();
+        }
         return true;
     }
 
-    private static Vec3 findDodgeLocation(ServerPlayer p, ServerLevel level) {
+    public static Vec3 findDodgeLocation(ServerPlayer p, ServerLevel level) {
         RandomSource rng = p.getRandom();
         double range = 3.0 + rng.nextDouble() * 7.0;
 
@@ -111,7 +214,7 @@ public final class Celestial extends Race {
         return null;
     }
 
-    private static void portalBurst(ServerLevel level, Vec3 at) {
+    public static void portalBurst(ServerLevel level, Vec3 at) {
         level.sendParticles(ParticleTypes.PORTAL, at.x, at.y + 1, at.z, 30, 0.3, 0.5, 0.3, 0.1);
     }
 }
