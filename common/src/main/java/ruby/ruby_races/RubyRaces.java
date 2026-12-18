@@ -6,6 +6,7 @@ import dev.architectury.event.events.common.InteractionEvent;
 import dev.architectury.event.events.common.LifecycleEvent;
 import dev.architectury.event.events.common.PlayerEvent;
 import dev.architectury.event.events.common.TickEvent;
+import dev.architectury.networking.NetworkManager;
 import dev.architectury.platform.Platform;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -14,6 +15,7 @@ import ruby.ruby_races.command.RacesCommand;
 import ruby.ruby_races.net.Companion;
 import ruby.ruby_races.event.DamageHandler;
 import ruby.ruby_races.gui.VoidStorage;
+import ruby.ruby_races.payload.CelestialSyncPayload;
 import ruby.ruby_races.station.Armory;
 import ruby.ruby_races.util.Scheduler;
 import ruby.ruby_races.race.RaceManager;
@@ -69,5 +71,7 @@ public final class RubyRaces {
             return dev.architectury.event.EventResult.pass();
         });
         CommandRegistrationEvent.EVENT.register((dispatcher, registry, selection) -> RacesCommand.register(dispatcher));
+
+        NetworkManager.registerS2CPayloadType(CelestialSyncPayload.TYPE, CelestialSyncPayload.CODEC);
     }
 }
