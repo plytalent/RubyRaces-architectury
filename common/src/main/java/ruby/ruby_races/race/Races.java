@@ -1,5 +1,7 @@
 package ruby.ruby_races.race;
 
+import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.entity.monster.Phantom;
 import ruby.ruby_races.race.impl.ruby_character.AbandonedGodDaughter;
 import ruby.ruby_races.race.impl.hsr.Borisin;
 import ruby.ruby_races.race.impl.hsr.chrysosheirs.Castorice;
@@ -63,7 +65,9 @@ public final class Races {
                 .passive("Tiny and fragile: only 3 health (1.5 hearts), but very fast.")
                 .passive("Wings: Companion key Z or /races fly toggles flight. Flying burns through your hunger and stops when you are nearly starving."));
         reg(new Race("neko", "Neko", s(0.8, 0.1, 1.125, 0.8))
-                .passive("Creepers keep their distance from you and never target you."));
+                .passive("Creepers And Phantoms keep their distance from you and never target you.")
+                .scareMob(Creeper.class).scareMob(Phantom.class)
+        );
         reg(new Elytrian("elytrian", "Elytrian", s(1, 1, 1, 1).glide())
                 .passive("Glide: press space in mid-air, no item needed. Fireworks boost you.")
                 .passive("Landing, water or riding ends the glide."));
