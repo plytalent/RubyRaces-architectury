@@ -1,4 +1,4 @@
-# Ruby Races System — Architectury port (all four phases ported; bug-fix pass next)
+# Ruby Races System — Architectury port (all four phases ported; bug-fix pass next)[Outdated]
 
 Targets Minecraft **1.21.1** (Mojang mappings, `ResourceLocation`), Architectury API 13.x, Fabric + NeoForge from one `common` module.
 Server-side only by design: no registries, no custom payloads, so vanilla clients can join.
