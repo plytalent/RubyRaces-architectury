@@ -18,10 +18,13 @@ public final class CreeperFlee {
     public static final double SPRINT_SPEED = 1.2;
     public static final int GOAL_PRIORITY = 2;
 
-    private static final Predicate<LivingEntity> IS_NEKO = e -> {
+    private static final Predicate<LivingEntity> IS_SCARE = e -> {
         if (!(e instanceof ServerPlayer p)) return false;
         PlayerData d = RaceManager.data(p);
-        return d != null && "neko".equalsIgnoreCase(d.race.id);
+        if (d != null){
+            return d.race.shouldMobFlee(Creeper.class);
+        }
+        return false;
     };
 
     private CreeperFlee() {}
@@ -29,8 +32,8 @@ public final class CreeperFlee {
     public static void init() {
         EntityEvent.ADD.register((entity, level) -> {
             if (entity instanceof Creeper creeper && !level.isClientSide()) {
-                Compat.ignorePlayersMatching(creeper, IS_NEKO);
-                Compat.avoidPlayersMatching(creeper, IS_NEKO, FLEE_RADIUS, WALK_SPEED, SPRINT_SPEED, GOAL_PRIORITY);
+                Compat.ignorePlayersMatchingOLD(creeper, IS_SCARE);
+                Compat.avoidPlayersMatchingOLD(creeper, IS_SCARE, FLEE_RADIUS, WALK_SPEED, SPRINT_SPEED, GOAL_PRIORITY);
             }
             return EventResult.pass();
         });

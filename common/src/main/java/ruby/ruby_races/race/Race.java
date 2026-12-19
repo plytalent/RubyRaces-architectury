@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -26,6 +27,7 @@ public class Race {
     public double damageDeal = 1.0;
     /** Villager trade discount. Declared by the plugin's Foxians but never read anywhere. */
     public double tradeDiscount = 0.0;
+    public ArrayList<Class< ? extends Mob>> shouldFlee = new ArrayList<>();
 
     /**
      * Permission group needed to pick this race. The plugin used Bukkit nodes
@@ -50,6 +52,7 @@ public class Race {
     /** @param mana +fraction of max mana, @param power +fraction of spell power, @param cooldown fraction of cooldown removed */
     public Race spells(double mana, double power, double cooldown) { this.spells = new SpellStats(mana, power, cooldown); return this; }
     public Race passive(String text) { this.passives.add(text); return this; }
+    public Race scareMob(Class<? extends Mob> mob) { this.shouldFlee.add(mob); return this; }
 
     public Race locked(String key) { this.permissionKey = key; return this; }
     public Race hidden() { this.hidden = true; return this; }
@@ -57,6 +60,7 @@ public class Race {
     public Race companionRequired() { this.requiresCompanion = true; return this; }
     public Race damageDeal(double v) { this.damageDeal = v; return this; }
     public Race tradeDiscount(double v) { this.tradeDiscount = v; return this; }
+    public boolean shouldMobFlee(Class<? extends Mob> mob){return this.shouldFlee.contains(mob.getClass());}
 
     public Race(String id, String name, RaceStats stats) {
         this.id = id;

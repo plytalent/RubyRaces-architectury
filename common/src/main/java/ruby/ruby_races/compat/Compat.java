@@ -1,10 +1,12 @@
 package ruby.ruby_races.compat;
 
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
 import net.minecraft.world.entity.ai.goal.GoalSelector;
+import ruby.ruby_races.ai.goal.FlyingAvoidEntityGoal;
 import ruby.ruby_races.mixin.MobAccessor;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Creeper;
@@ -47,12 +49,11 @@ import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.food.FoodData;
 import net.minecraft.world.level.LightLayer;
 import ruby.ruby_races.RubyRaces;
+import ruby.ruby_races.mixin.NearestAttackableTargetGoalAccessor;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -277,17 +278,70 @@ public final class Compat {
 
     // ---- creeper AI (Neko is ignored and avoided) --------------------------------------------------
 
-    public static void ignorePlayersMatching(Creeper creeper, Predicate<LivingEntity> ignore) {
+    public static void ignorePlayersMatchingOLD(Creeper creeper, Predicate<LivingEntity> ignore) {
         GoalSelector targets = ((MobAccessor) creeper).ruby$targetSelector();
         targets.removeAllGoals(g -> g instanceof NearestAttackableTargetGoal<?>);
         targets.addGoal(1, new NearestAttackableTargetGoal<Player>(
                 creeper, Player.class, 10, true, false, target -> !ignore.test(target)));
     }
 
-    public static void avoidPlayersMatching(Creeper creeper, Predicate<LivingEntity> avoid,
+    public static void avoidPlayersMatchingOLD(Creeper creeper, Predicate<LivingEntity> avoid,
                                             float radius, double walk, double sprint, int priority) {
         GoalSelector goals = ((MobAccessor) creeper).ruby$goalSelector();
         goals.addGoal(priority, new AvoidEntityGoal<Player>(creeper, Player.class, avoid, radius, walk, sprint, avoid));
+    }
+
+    public static void ignorePlayersMatching(
+            Mob mob,
+            Predicate<LivingEntity> ignore
+    ) {
+        GoalSelector targets = ((MobAccessor) mob).ruby$targetSelector();
+
+        boolean hasScarePlayer = mob.level().players().stream()
+                .filter(Player::isAlive)
+                .anyMatch(ignore);
+
+        if (!hasScarePlayer) {
+            return;
+        }
+
+        targets.removeAllGoals(goal -> {
+            if (!(goal instanceof NearestAttackableTargetGoal<?> targetGoal)) {
+                return false;
+            }
+
+            Class<?> type =
+                    ((NearestAttackableTargetGoalAccessor) targetGoal)
+                            .ruby$targetType();
+
+            return Player.class.isAssignableFrom(type);
+        });
+
+        targets.addGoal(
+                1,
+                new NearestAttackableTargetGoal<>(
+                        mob,
+                        Player.class,
+                        10,
+                        true,
+                        false,
+                        target -> !ignore.test(target)
+                )
+        );
+    }
+
+    public static void avoidPlayersMatching(Mob mob, Predicate<LivingEntity> avoid,
+                                            float radius, double walk, double sprint, int priority) {
+        GoalSelector goals = ((MobAccessor) mob).ruby$goalSelector();
+        Goal newGoal = null;
+        if (mob instanceof PathfinderMob groundMob) {
+            new AvoidEntityGoal<Player>(groundMob, Player.class, avoid, radius, walk, sprint, avoid);
+        } else if (mob instanceof FlyingMob flyMob) {
+            new FlyingAvoidEntityGoal<Player>(flyMob, Player.class, avoid, radius, walk, sprint);
+        }
+        if (newGoal != null){
+            goals.addGoal(priority, newGoal);
+        }
     }
 
     // ---- tags, names, potions, enchantments (phase 3b) -------------------------------------------
